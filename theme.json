@@ -2,7 +2,7 @@
   "name": "Glassmorphism · 玻璃拟态",
   "short": "glassmorphism",
   "description": "极简探针玻璃拟态主题，提供地球视图与节点界面。",
-  "version": "1.4.8",
+  "version": "1.4.9",
   "author": "Gongsc",
   "url": "https://github.com/Gongsc/Theme-Glassmorphism",
   "config": [
@@ -206,7 +206,7 @@
           "label": "card"
         }
       ],
-      "help": "宽屏首页统一显示底部欢迎栏。常规布局中，auto=超宽屏显示左下角详情卡片，其余屏幕显示欢迎栏；bar=始终显示欢迎栏；card=只显示左下角详情卡片（仅超宽屏可见）。",
+      "help": "宽屏模式下，首页与服务器详情页统一显示底部欢迎栏。常规布局中，auto=超宽屏显示左下角详情卡片，其余屏幕显示欢迎栏；bar=始终显示欢迎栏；card=只显示左下角详情卡片（仅超宽屏可见）。",
       "label": "访客信息样式"
     },
     {
