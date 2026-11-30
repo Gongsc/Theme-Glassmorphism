@@ -9,6 +9,8 @@ import VisitorInfo from '@/components/VisitorInfo.vue'
 import { useVisitorAudit } from '@/composables/useVisitorAudit'
 import { useAppStore } from '@/stores/app'
 
+defineProps<{ wideLayout: boolean }>()
+
 const router = useRouter()
 const appStore = useAppStore()
 const { record: recordVisitorEvent } = useVisitorAudit()
@@ -95,14 +97,14 @@ const sitename = computed(() => appStore.publicSettings?.sitename || 'Monitor')
 
 <template>
   <!-- 访客 IP 组件，全局悬浮 -->
-  <VisitorInfo v-if="!appStore.loading && appStore.visitorInfoEnabled" />
+  <VisitorInfo v-if="!appStore.loading && appStore.visitorInfoEnabled" :wide-layout="wideLayout" />
 
   <div
     data-app-header
     class="app-header transition-all duration-200 top-0 sticky z-10 border-b border-transparent"
     :class="isScrolled ? '!border-slate-500/10 backdrop-blur-lg' : 'bg-transparent'"
   >
-    <div data-app-header-content class="app-header-content flex-between h-14 max-w-[1280px] mx-auto">
+    <div data-app-header-content class="app-header-content flex-between h-14 mx-auto" :class="!wideLayout && 'max-w-[1280px]'">
       <div class="flex items-center gap-3 cursor-pointer" @click="router.push('/')">
         <!-- 图标自带圆角玻璃底，不再套圆形头像裁切 -->
         <img :src="siteFavicon" :alt="sitename" class="size-8 shrink-0 object-contain" width="32" height="32" @error="onSiteIconError">

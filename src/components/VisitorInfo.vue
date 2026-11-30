@@ -18,6 +18,8 @@ interface VisitorProvider {
 
 type JsonRecord = Record<string, unknown>
 
+const props = defineProps<{ wideLayout: boolean }>()
+
 const visitorFetchTimeout = 8000
 const mobileScrollIdleDelay = 700
 const mobileViewportQuery = '(max-width: 767px)'
@@ -56,9 +58,14 @@ const compactLocation = computed(() => {
   return parts.join(', ') || visitor.value.country || (visitorLoading.value ? '定位中' : '未知位置')
 })
 
+const barLocation = computed(() => {
+  const parts = [visitor.value.country, visitor.value.city || visitor.value.region].filter(Boolean)
+  return [...new Set(parts)].join(' · ') || (visitorLoading.value ? '定位中' : '未知位置')
+})
+
 const displayIp = computed(() => visitor.value.ip || (visitorLoading.value ? '获取中' : '未获取到'))
-const displayCountry = computed(() => visitor.value.country || (visitorLoading.value ? '定位中' : '未知地区'))
 const displayOrg = computed(() => visitor.value.org || (visitorLoading.value ? '正在获取网络信息' : '运营商未知'))
+const displayDevice = computed(() => `${getOsName()} · ${getBrowserName().replace(/ Browser$/, '')}`)
 const welcomeLocation = computed(() => visitor.value.city || visitor.value.country || (visitorLoading.value ? 'your network' : 'unknown location'))
 const visitorStatusText = computed(() => {
   if (visitorLoading.value)
@@ -292,38 +299,50 @@ function formatDate(): string {
 
 const siteName = computed(() => appStore.privateFeaturesAllowed ? '尊敬的管理员' : '访客')
 
-// 底部 IP 条与左下角卡片内容重复，同一时间只显示一种；左下角卡片只在超宽屏（2xl）有位置放下
-const showCompactBar = computed(() => appStore.visitorInfoStyle !== 'card')
-const showDetailCard = computed(() => appStore.visitorInfoStyle !== 'bar')
-const compactBarClass = computed(() => appStore.visitorInfoStyle === 'auto' && '2xl:hidden')
+const showCompactBar = computed(() => props.wideLayout || appStore.visitorInfoStyle !== 'card')
+const showDetailCard = computed(() => !props.wideLayout && appStore.visitorInfoStyle !== 'bar')
+const compactBarClass = computed(() => !props.wideLayout && appStore.visitorInfoStyle === 'auto' && '2xl:hidden')
 </script>
 
 <template>
-  <!-- 底部居中 IP 条（auto 时超宽屏让位给左下角卡片） -->
-  <Transition name="slide-up">
+  <Transition name="slide-up" :css="!appStore.disablePageAnimation">
     <div
       v-if="showCompactBar && show && !dismissed && !mobileScrolling"
-      data-visitor-compact-bar
+      class="visitor-bar-dock pointer-events-none fixed inset-x-0 z-50 flex justify-center"
       :class="compactBarClass"
-      class="visitor-compact-bar fixed left-1/2 z-50 flex w-max -translate-x-1/2
-             items-center gap-1.5 rounded-full px-3 py-1.5 md:gap-2 md:px-4
-             bg-white/55 dark:bg-black/50
-             backdrop-blur-md
-             border border-white/40 dark:border-white/10
-             shadow-lg text-[12px] md:text-[13px] select-none whitespace-nowrap"
     >
-      <Icon icon="icon-park-outline:earth" :width="14" :height="14" class="text-blue-500 shrink-0" />
-      <span class="hidden text-muted-foreground sm:inline">Your IP:</span>
-      <span class="min-w-0 truncate font-semibold text-foreground">{{ displayIp }}</span>
-      <span class="text-muted-foreground/40 shrink-0">|</span>
-      <span class="max-w-20 shrink-0 truncate text-muted-foreground sm:max-w-none">{{ displayCountry }}</span>
-      <span class="hidden sm:inline text-muted-foreground/40 shrink-0">|</span>
-      <span class="hidden sm:inline text-muted-foreground truncate max-w-[140px] md:max-w-[220px]">{{ displayOrg }}</span>
+      <div
+        data-visitor-compact-bar
+        class="visitor-compact-bar pointer-events-auto flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-1.5 py-1 text-xs shadow-lg backdrop-blur-md md:gap-2.5 md:text-[13px]"
+      >
+        <span class="grid size-6 shrink-0 place-items-center rounded-full bg-info/12 text-info" aria-hidden="true">
+          <Icon icon="icon-park-outline:user" :width="14" :height="14" />
+        </span>
+        <span class="shrink-0 font-semibold">欢迎访问</span>
+        <span class="visitor-bar-divider" aria-hidden="true" />
+        <span class="visitor-bar-secondary max-w-24 min-w-0 truncate md:max-w-40" :title="barLocation">{{ barLocation }}</span>
+        <span class="visitor-bar-divider" aria-hidden="true" />
+        <span class="min-w-0 truncate font-semibold tabular-nums" :title="displayIp" dir="ltr">
+          <span class="visitor-bar-secondary hidden font-normal md:inline">IP&nbsp; </span>{{ displayIp }}
+        </span>
+        <span class="visitor-bar-divider hidden md:block" aria-hidden="true" />
+        <span class="visitor-bar-secondary hidden max-w-44 min-w-0 truncate md:inline" :title="displayOrg">{{ displayOrg }}</span>
+        <span class="visitor-bar-divider hidden md:block" aria-hidden="true" />
+        <span class="visitor-bar-secondary hidden max-w-40 min-w-0 truncate md:inline" :title="displayDevice">{{ displayDevice }}</span>
+        <button
+          type="button"
+          class="grid size-7 shrink-0 place-items-center rounded-full text-current hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label="关闭欢迎栏"
+          @click="dismiss"
+        >
+          <Icon icon="tabler:x" :width="14" :height="14" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   </Transition>
 
-  <!-- 左下角详情卡片 — 模仿图二样式 -->
-  <Transition name="slide-left">
+  <!-- 常规布局的访客详情卡片 -->
+  <Transition name="slide-left" :css="!appStore.disablePageAnimation">
     <div
       v-if="showDetailCard && show && !dismissed"
       class="visitor-detail-card fixed z-50 hidden w-56 overflow-hidden rounded-2xl 2xl:block
@@ -393,14 +412,37 @@ const compactBarClass = computed(() => appStore.visitorInfoStyle === 'auto' && '
 </template>
 
 <style scoped>
-.visitor-compact-bar {
+.visitor-bar-dock {
   bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   bottom: calc(0.75rem + var(--komari-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
-  max-width: calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-  max-width: calc(
-    100vw - 1.5rem - var(--komari-safe-area-left, env(safe-area-inset-left, 0px)) -
-      var(--komari-safe-area-right, env(safe-area-inset-right, 0px))
-  );
+  padding-left: max(0.75rem, var(--komari-safe-area-left, env(safe-area-inset-left, 0px)));
+  padding-right: max(0.75rem, var(--komari-safe-area-right, env(safe-area-inset-right, 0px)));
+}
+
+.visitor-compact-bar {
+  --welcome-secondary: var(--glass-light-muted-text, var(--muted-foreground));
+  background-color: var(--glass-light-control, var(--popover));
+  border-color: var(--glass-light-border, var(--border));
+  color: var(--glass-light-text, var(--foreground));
+}
+
+.dark .visitor-compact-bar {
+  --welcome-secondary: var(--glass-dark-muted-text, var(--muted-foreground));
+  background-color: var(--glass-dark-control, var(--popover));
+  border-color: var(--glass-dark-border, var(--border));
+  color: var(--glass-dark-text, var(--foreground));
+}
+
+.visitor-bar-secondary {
+  color: var(--welcome-secondary);
+}
+
+.visitor-bar-divider {
+  width: 1px;
+  height: 0.875rem;
+  flex: none;
+  background: currentColor;
+  opacity: 0.23;
 }
 
 .visitor-detail-card {
@@ -416,7 +458,7 @@ const compactBarClass = computed(() => appStore.visitorInfoStyle === 'auto' && '
 }
 
 @media (min-width: 768px) {
-  .visitor-compact-bar {
+  .visitor-bar-dock {
     bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     bottom: calc(1rem + var(--komari-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
   }
@@ -429,7 +471,14 @@ const compactBarClass = computed(() => appStore.visitorInfoStyle === 'auto' && '
 .slide-up-enter-from,
 .slide-up-leave-to {
   opacity: 0;
-  transform: translateX(-50%) translateY(20px);
+  transform: translateY(0.75rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-up-enter-active,
+  .slide-up-leave-active {
+    transition: none;
+  }
 }
 
 .slide-left-enter-active,
