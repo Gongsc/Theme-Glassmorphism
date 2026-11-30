@@ -906,6 +906,8 @@ const useAppStore = defineStore('app', () => {
   const byteDecimals: ByteDecimalsConfig = { ...BYTE_DECIMALS }
 
   // 计算属性：公告配置
+  const wideScreenEnabled = computed(() => readBooleanSetting(themeSettings.value, 'wideScreenEnabled', false))
+
   const alertEnabled = computed<boolean>(() => readBooleanSetting(themeSettings.value, 'alertEnabled', false))
 
   const alertTitle = computed<string>(() => {
@@ -1233,6 +1235,7 @@ const useAppStore = defineStore('app', () => {
     nodeCardSize,
     rpcTransportMode,
     byteDecimals,
+    wideScreenEnabled,
     alertEnabled,
     alertTitle,
     alertContent,

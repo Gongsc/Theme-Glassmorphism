@@ -94,6 +94,13 @@
       "label": "02 · 首页布局"
     },
     {
+      "key": "wideScreenEnabled",
+      "type": "boolean",
+      "default": false,
+      "help": "在宽屏设备上铺开首页和服务器详情页。首页总览卡片与地球或地图并排显示。",
+      "label": "宽屏模式"
+    },
+    {
       "key": "alertEnabled",
       "type": "boolean",
       "default": false,
@@ -199,7 +206,7 @@
           "label": "card"
         }
       ],
-      "help": "同一时间只显示一种。auto=超宽屏显示左下角详情卡片，其余屏幕显示底部 IP 条；bar=始终显示底部 IP 条；card=只显示左下角详情卡片（仅超宽屏可见）。",
+      "help": "宽屏首页统一显示底部欢迎栏。常规布局中，auto=超宽屏显示左下角详情卡片，其余屏幕显示欢迎栏；bar=始终显示欢迎栏；card=只显示左下角详情卡片（仅超宽屏可见）。",
       "label": "访客信息样式"
     },
     {

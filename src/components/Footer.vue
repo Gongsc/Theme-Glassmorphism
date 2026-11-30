@@ -4,6 +4,8 @@ import { computed, onMounted, ref } from 'vue'
 import { DataTooltip } from '@/components/ui/data-tooltip'
 import { getSharedApi } from '@/utils/api'
 
+defineProps<{ wideLayout: boolean }>()
+
 const api = getSharedApi()
 
 const buildVersion = __BUILD_VERSION__
@@ -24,7 +26,7 @@ const formattedServerVersion = computed(() => serverVersion.value?.version ?? ''
 </script>
 
 <template>
-  <footer data-app-footer class="app-footer w-full max-w-[1280px] mx-auto p-4">
+  <footer data-app-footer class="app-footer w-full mx-auto p-4" :class="!wideLayout && 'max-w-[1280px]'">
     <div class="flex w-full flex-row justify-between gap-4 text-xs text-muted-foreground">
       <div class="flex gap-1 items-center">
         Powered by
