@@ -648,6 +648,10 @@ const isTiledEarth = computed(() => showEarth.value && (appStore.earthRenderer =
 const shouldRenderHeader = computed(() => showEarth.value || visibleCards.value.length > 0)
 const hasExtraCards = computed(() => visibleCards.value.length > 6)
 const wideMetricColumns = computed(() => Math.min(visibleCards.value.length, showEarth.value ? 3 : 6))
+const wideMapMetricRows = computed(() => {
+  const count = visibleCards.value.length
+  return Math.min(count, Math.max(3, Math.ceil(count / 4)))
+})
 const wrapperClass = computed(() => {
   if (!showEarth.value)
     return 'p-4 grid grid-cols-1 gap-2 h-auto'
@@ -773,7 +777,10 @@ onMounted(async () => {
       v-if="visibleCards.length > 0"
       class="summary-metrics"
       :class="[cardGridClass, showEarth && visibleCards.length === 6 && 'summary-metrics--paired']"
-      :style="{ '--summary-metric-columns': wideMetricColumns }"
+      :style="{
+        '--summary-metric-columns': wideMetricColumns,
+        '--summary-map-rows': isTiledEarth ? wideMapMetricRows : undefined,
+      }"
     >
       <CardX
         v-for="(card, index) in visibleCards"
@@ -781,7 +788,7 @@ onMounted(async () => {
         :data-general-card-key="card.key"
         hoverable
         :class="[cardClass, getCardPositionClass(index), card.action && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring']"
-        :content-class="['h-full !p-3', appStore.wideScreenEnabled && 'xl:!p-4']"
+        :content-class="['h-full !p-3', appStore.wideScreenEnabled && !isTiledEarth && 'xl:!p-4']"
         :role="card.action ? 'button' : undefined"
         :tabindex="card.action ? 0 : undefined"
         :aria-label="card.action ? `查看${card.label}明细` : undefined"
@@ -862,12 +869,12 @@ onMounted(async () => {
     --summary-border: var(--glass-dark-border, var(--border));
   }
 
-  .summary--wide.summary--map {
-    --summary-earth-min-width: 21rem;
+  .summary--wide.summary--split {
+    grid-template-columns: minmax(0, 1fr) clamp(var(--container-md), 30%, 42rem);
   }
 
-  .summary--wide.summary--split {
-    grid-template-columns: minmax(0, 1fr) clamp(var(--summary-earth-min-width, var(--container-md)), 30%, 42rem);
+  .summary--wide.summary--split.summary--map {
+    grid-template-columns: minmax(0, 1fr) min(50%, 64rem);
   }
 
   .summary--wide .summary-metrics {
@@ -884,6 +891,13 @@ onMounted(async () => {
   .summary--wide .summary-metrics--paired {
     grid-template-rows: repeat(2, minmax(6.5rem, 1fr));
     grid-auto-flow: column;
+  }
+
+  .summary--wide.summary--map .summary-metrics {
+    grid-template-columns: none;
+    grid-template-rows: repeat(var(--summary-map-rows), minmax(4.5rem, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .summary--wide .summary-metrics > [data-general-card-key] {
@@ -925,6 +939,15 @@ onMounted(async () => {
     color: var(--summary-accent);
   }
 
+  .summary--wide.summary--map .summary-metric-value {
+    font-size: clamp(1.25rem, 1.65vw, 1.75rem);
+  }
+
+  .summary--wide.summary--map .summary-metric-icon {
+    flex-basis: 1.5rem;
+    height: 1.5rem;
+  }
+
   .summary--wide .summary-earth {
     position: relative;
     grid-area: 1 / 1;
@@ -949,8 +972,16 @@ onMounted(async () => {
   }
 
   .summary--wide .summary-earth--map {
+    width: 100%;
+    max-height: 26rem;
+    aspect-ratio: 5 / 2;
     overflow: hidden;
     border-radius: 0.875rem;
+  }
+
+  .summary--wide.summary--split .summary-earth--map {
+    align-self: stretch;
+    max-height: none;
   }
 
   .summary--wide .summary-earth--map :deep(.summary-earth-renderer) {
@@ -964,7 +995,7 @@ onMounted(async () => {
   .summary--wide .summary-earth--map :deep(.earth-map-shell) {
     min-height: 0;
     border-radius: inherit;
-    grid-template-columns: minmax(0, 1fr) minmax(9rem, 40%);
+    grid-template-columns: minmax(0, 1fr) clamp(10rem, 24%, 13rem);
     grid-template-rows: minmax(0, 1fr);
   }
 
