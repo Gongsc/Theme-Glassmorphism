@@ -758,6 +758,7 @@ onMounted(async () => {
       wrapperClass,
       appStore.wideScreenEnabled && 'summary--wide',
       showEarth && visibleCards.length > 0 && 'summary--split',
+      isTiledEarth && 'summary--map',
     ]"
   >
     <div
@@ -849,8 +850,6 @@ onMounted(async () => {
 
 @media (min-width: 80rem) {
   .summary--wide {
-    --summary-surface: var(--glass-light-card, var(--card));
-    --summary-surface-hover: var(--glass-light-card-hover, var(--card));
     --summary-border: var(--glass-light-border, var(--border));
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
@@ -860,13 +859,15 @@ onMounted(async () => {
   }
 
   .dark .summary--wide {
-    --summary-surface: var(--glass-dark-card, var(--card));
-    --summary-surface-hover: var(--glass-dark-card-hover, var(--card));
     --summary-border: var(--glass-dark-border, var(--border));
   }
 
+  .summary--wide.summary--map {
+    --summary-earth-min-width: 21rem;
+  }
+
   .summary--wide.summary--split {
-    grid-template-columns: minmax(0, 1fr) clamp(21rem, 30%, 42rem);
+    grid-template-columns: minmax(0, 1fr) clamp(var(--summary-earth-min-width, var(--container-md)), 30%, 42rem);
   }
 
   .summary--wide .summary-metrics {
@@ -888,14 +889,9 @@ onMounted(async () => {
   .summary--wide .summary-metrics > [data-general-card-key] {
     border: 1px solid var(--summary-border);
     border-radius: 0.875rem;
-    background-color: var(--summary-surface);
     grid-area: auto;
     min-width: 0;
     min-height: 0;
-  }
-
-  .summary--wide .summary-metrics > [data-general-card-key]:hover {
-    background-color: var(--summary-surface-hover);
   }
 
   .summary--wide :is([data-general-card-key='onlineNodes'], [data-general-card-key='uploadSpeed']) {
@@ -942,13 +938,14 @@ onMounted(async () => {
   }
 
   .summary--wide .summary-earth--globe {
-    align-items: center;
+    z-index: 0;
   }
 
   .summary--wide .summary-earth--globe :deep(.summary-earth-renderer) {
-    max-width: 13.75rem;
-    min-width: 0;
-    translate: none;
+    /* Keep the globe behind the node list without expanding the summary row. */
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
   }
 
   .summary--wide .summary-earth--map {

@@ -97,7 +97,7 @@
       "key": "wideScreenEnabled",
       "type": "boolean",
       "default": false,
-      "help": "在宽屏设备上铺开首页节点卡片，并将总览卡片与地球或地图并排显示。",
+      "help": "在宽屏设备上铺开首页和服务器详情页。首页总览卡片与地球或地图并排显示。",
       "label": "宽屏模式"
     },
     {
