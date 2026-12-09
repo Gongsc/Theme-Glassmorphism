@@ -474,7 +474,7 @@ const nodeCardGridClass = computed(() => {
   return [
     'grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(var(--node-card-min-width),1fr))]',
     sizeClass[appStore.nodeCardSize],
-    appStore.wideScreenEnabled && 'xl:grid-cols-[repeat(auto-fit,minmax(var(--node-card-min-width),1fr))]',
+    appStore.wideScreenEnabled && 'xl:grid-cols-[repeat(auto-fill,var(--node-card-min-width))] xl:justify-between',
   ]
 })
 </script>
