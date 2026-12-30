@@ -4,6 +4,14 @@ import dayjs from 'dayjs'
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const
 const LAST_BYTE_UNIT = BYTE_UNITS.at(-1)
 
+// 直接比较单位边界，避免对数舍入让整 GB/TB 落入低一级单位。
+function byteUnitIndex(bytes: number, base: number): number {
+  let index = 0
+  while (index < BYTE_UNITS.length - 1 && bytes >= base ** (index + 1))
+    index++
+  return index
+}
+
 const SECONDS_PER_DAY = 86400
 
 /** 时间单位配置（秒为单位） */
@@ -51,68 +59,38 @@ const DEFAULT_BYTE_DECIMALS: ByteDecimalsConfig = {
  * 格式化字节数为可读单位
  * @param bytes 字节数
  * @param decimals 小数位数
+ * @param base 单位进制，默认 1024，商家流量可使用 1000
  * @returns 格式化后的字符串，如 "1.5 GB"
  */
-export function formatBytes(bytes: number, decimals = 1): string {
+export function formatBytes(bytes: number, decimals = 1, base: 1000 | 1024 = 1024): string {
   if (bytes === 0)
     return '0 B'
 
-  const k = 1024
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  const i = byteUnitIndex(bytes, base)
   const unit = BYTE_UNITS[i] ?? LAST_BYTE_UNIT
-  return `${(bytes / k ** i).toFixed(decimals)} ${unit}`
+  return `${(bytes / base ** i).toFixed(decimals)} ${unit}`
 }
 
 /**
  * 格式化字节数为可读单位（支持自定义精度配置）
  * @param bytes 字节数
  * @param config 精度配置
+ * @param base 单位进制，默认 1024，商家流量可使用 1000
  * @returns 格式化后的字符串，如 "1.5 GB"
  */
-export function formatBytesWithConfig(bytes: number, config?: ByteDecimalsConfig): string {
-  const mergedConfig = { ...DEFAULT_BYTE_DECIMALS, ...config }
-
-  if (bytes === 0) {
-    // 0 字节时，检查 B 是否被禁用
-    if (mergedConfig.B === -1)
-      return '0 KB'
-    return '0 B'
-  }
-
-  const k = 1024
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-
-  // 获取对应单位的精度配置
-  const unitKey = BYTE_UNITS[i]
-  // PB 及以上单位使用 TB 的精度配置
-  const decimals = (unitKey === 'TB' || unitKey === 'PB') ? mergedConfig.TB : mergedConfig[unitKey as keyof ByteDecimalsConfig]
-
-  // 如果当前单位被禁用，向上查找可用单位
-  if (decimals === -1) {
-    for (let j = i + 1; j < BYTE_UNITS.length; j++) {
-      const nextUnitKey = BYTE_UNITS[j]
-      const nextDecimals = (nextUnitKey === 'TB' || nextUnitKey === 'PB') ? mergedConfig.TB : mergedConfig[nextUnitKey as keyof ByteDecimalsConfig]
-      if (nextDecimals !== -1) {
-        const unit = BYTE_UNITS[j]
-        return `${(bytes / k ** j).toFixed(nextDecimals)} ${unit}`
-      }
-    }
-    // 所有单位都被禁用，使用默认行为
-    const unit = BYTE_UNITS[i] ?? LAST_BYTE_UNIT
-    return `${(bytes / k ** i).toFixed(1)} ${unit}`
-  }
-
-  const unit = BYTE_UNITS[i] ?? LAST_BYTE_UNIT
-  return `${(bytes / k ** i).toFixed(decimals)} ${unit}`
+export function formatBytesWithConfig(bytes: number, config?: ByteDecimalsConfig, base: 1000 | 1024 = 1024): string {
+  const { value, unit } = formatBytesSplit(bytes, config, base)
+  return `${value} ${unit}`
 }
 
 /**
  * 格式化字节数为分离的数值和单位（支持自定义精度配置）
  * @param bytes 字节数
  * @param config 精度配置
+ * @param base 单位进制，默认 1024，商家流量可使用 1000
  * @returns 分离的数值和单位，如 { value: "1.5", unit: "GB" }
  */
-export function formatBytesSplit(bytes: number, config?: ByteDecimalsConfig): { value: string, unit: string } {
+export function formatBytesSplit(bytes: number, config?: ByteDecimalsConfig, base: 1000 | 1024 = 1024): { value: string, unit: string } {
   const mergedConfig = { ...DEFAULT_BYTE_DECIMALS, ...config }
 
   if (bytes === 0) {
@@ -121,8 +99,7 @@ export function formatBytesSplit(bytes: number, config?: ByteDecimalsConfig): { 
     return { value: '0', unit: 'B' }
   }
 
-  const k = 1024
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  const i = byteUnitIndex(bytes, base)
 
   const unitKey = BYTE_UNITS[i]
   const decimals = (unitKey === 'TB' || unitKey === 'PB') ? mergedConfig.TB : mergedConfig[unitKey as keyof ByteDecimalsConfig]
@@ -133,15 +110,15 @@ export function formatBytesSplit(bytes: number, config?: ByteDecimalsConfig): { 
       const nextDecimals = (nextUnitKey === 'TB' || nextUnitKey === 'PB') ? mergedConfig.TB : mergedConfig[nextUnitKey as keyof ByteDecimalsConfig]
       if (nextDecimals !== -1) {
         const unit = BYTE_UNITS[j]
-        return { value: (bytes / k ** j).toFixed(nextDecimals), unit: `${unit}` }
+        return { value: (bytes / base ** j).toFixed(nextDecimals), unit: `${unit}` }
       }
     }
     const unit = BYTE_UNITS[i] ?? LAST_BYTE_UNIT
-    return { value: (bytes / k ** i).toFixed(1), unit: `${unit}` }
+    return { value: (bytes / base ** i).toFixed(1), unit: `${unit}` }
   }
 
   const unit = BYTE_UNITS[i] ?? LAST_BYTE_UNIT
-  return { value: (bytes / k ** i).toFixed(decimals), unit: `${unit}` }
+  return { value: (bytes / base ** i).toFixed(decimals), unit: `${unit}` }
 }
 
 /**

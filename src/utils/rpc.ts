@@ -102,6 +102,7 @@ export interface Client {
   expires_in?: number | null
   group: string
   hidden: boolean
+  traffic_base: 1000 | 1024
   traffic_limit: number
   traffic_limit_type: string
   /** Hub 每月流量重置日（1-31）；0 或缺失表示未设置 */

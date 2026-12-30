@@ -38,6 +38,7 @@ export interface NodeData {
   group: string
   groups: string[]
   hidden: boolean
+  traffic_base: 1000 | 1024
   traffic_limit: number
   traffic_limit_type: TrafficLimitType
   /** Hub 每月流量重置日（1-31）；0 表示未设置 */
@@ -192,6 +193,7 @@ const useNodesStore = defineStore('nodes', () => {
       group: client.group,
       groups: parseNodeGroups(client.group),
       hidden: client.hidden,
+      traffic_base: client.traffic_base,
       traffic_limit: client.traffic_limit,
       traffic_limit_type: client.traffic_limit_type as TrafficLimitType,
       traffic_reset_day: client.traffic_reset_day ?? 0,
@@ -337,6 +339,8 @@ const useNodesStore = defineStore('nodes', () => {
     }
     if (node.hidden !== client.hidden)
       node.hidden = client.hidden
+    if (node.traffic_base !== client.traffic_base)
+      node.traffic_base = client.traffic_base
     if (node.traffic_limit !== client.traffic_limit)
       node.traffic_limit = client.traffic_limit
     if (node.traffic_limit_type !== client.traffic_limit_type)

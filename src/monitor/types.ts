@@ -47,6 +47,7 @@ export type Node = {
   expires_at: string | null
   /** Hub calendar days; null means unset, undefined means legacy hub. */
   expires_in?: number | null
+  traffic_base?: number
   traffic_limit: number
   traffic_mode: string
   traffic_reset_day: number

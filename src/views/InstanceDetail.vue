@@ -168,6 +168,7 @@ const hasPeak = computed(() => peakNetOut.value > 0 || peakNetIn.value > 0)
 const showPrice = computed(() => appStore.privateFeaturesAllowed || !appStore.hidePriceWhenLoggedOut)
 
 const formatBytes = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals)
+const formatTraffic = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals, data.value?.traffic_base)
 const formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)
 const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'minute')
 const getRegionAltText = (region: string) => getRegionDisplayName(region) || getRegionCode(region)
@@ -339,8 +340,8 @@ function getDetailMetricCard(key: DetailMetricCardKey): MetricCard {
       return { key, label: '实时下行', value: speed.value, unit: speed.unit, icon: 'tabler:chevrons-down' }
     }
     case 'totalTraffic': {
-      const traffic = splitMeasurement(formatBytes((node?.net_total_up ?? 0) + (node?.net_total_down ?? 0)))
-      return { key, label: '累计流量', value: traffic.value, unit: traffic.unit, icon: 'tabler:arrows-transfer-up-down', tooltip: `↑ ${formatBytes(node?.net_total_up ?? 0)} / ↓ ${formatBytes(node?.net_total_down ?? 0)}` }
+      const traffic = splitMeasurement(formatTraffic((node?.net_total_up ?? 0) + (node?.net_total_down ?? 0)))
+      return { key, label: '累计流量', value: traffic.value, unit: traffic.unit, icon: 'tabler:arrows-transfer-up-down', tooltip: `↑ ${formatTraffic(node?.net_total_up ?? 0)} / ↓ ${formatTraffic(node?.net_total_down ?? 0)}` }
     }
     case 'trafficQuota':
       return {
@@ -349,7 +350,7 @@ function getDetailMetricCard(key: DetailMetricCardKey): MetricCard {
         value: nodeHasTrafficLimit ? nodeTrafficPercentage.toFixed(1) : '∞',
         unit: nodeHasTrafficLimit ? '%' : undefined,
         icon: 'tabler:gauge',
-        tooltip: nodeHasTrafficLimit ? `${formatBytes(nodeTrafficUsed)} / ${formatBytes(nodeTrafficLimit)}` : '无限流量',
+        tooltip: nodeHasTrafficLimit ? `${formatTraffic(nodeTrafficUsed)} / ${formatTraffic(nodeTrafficLimit)}` : '无限流量',
       }
     default:
       return { key: 'cpuUsage', label: 'CPU 使用率', value: (node?.cpu ?? 0).toFixed(1), unit: '%', icon: 'tabler:cpu' }
@@ -410,7 +411,7 @@ const trafficUsedPercentage = computed(() => {
 const trafficUsageText = computed(() => {
   if (!hasTrafficLimit.value)
     return '无限流量'
-  return `${formatBytes(trafficUsed.value)} / ${formatBytes(data.value?.traffic_limit ?? 0)}`
+  return `${formatTraffic(trafficUsed.value)} / ${formatTraffic(data.value?.traffic_limit ?? 0)}`
 })
 
 const trafficProgressStyle = computed(() => ({
@@ -676,7 +677,7 @@ const metricCards = computed<MetricCard[]>(() => appStore.detailMetricCardOrder.
                   </Badge>
                   <div class="flex-1" />
                   <span class="hidden sm:block text-[11px] font-medium text-foreground/70">
-                    {{ formatBytes(data?.net_total_up ?? 0) }} / {{ formatBytes(data?.net_total_down ?? 0) }}
+                    {{ formatTraffic(data?.net_total_up ?? 0) }} / {{ formatTraffic(data?.net_total_down ?? 0) }}
                   </span>
                 </div>
                 <span class="text-xs sm:text-sm break-all">{{ trafficUsageText }}</span>

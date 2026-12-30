@@ -34,6 +34,7 @@ interface SnapshotRow {
   memoryTotalBytes: number
   diskUsedBytes: number
   diskTotalBytes: number
+  trafficBase: 1000 | 1024
   trafficUsedBytes: number
   trafficLimitBytes: number
   trafficUsedPercent: number
@@ -73,8 +74,8 @@ onMounted(async () => {
   exchangeRates.value = rates
 })
 
-function formatBytes(bytes: number): string {
-  return formatBytesWithConfig(bytes, appStore.byteDecimals)
+function formatBytes(bytes: number, base?: 1000 | 1024): string {
+  return formatBytesWithConfig(bytes, appStore.byteDecimals, base)
 }
 
 function formatSpeed(bytes: number): string {
@@ -99,8 +100,8 @@ function formatStatus(online: boolean): string {
   return online ? '在线' : '离线'
 }
 
-function formatLimit(bytes: number): string {
-  return bytes > 0 ? formatBytes(bytes) : '无限制'
+function formatLimit(bytes: number, base: 1000 | 1024): string {
+  return bytes > 0 ? formatBytes(bytes, base) : '无限制'
 }
 
 function formatDate(value: string): string {
@@ -144,7 +145,7 @@ function getCostPerMemoryGb(row: SnapshotRow): number | null {
 }
 
 function getCostPerTrafficGb(row: SnapshotRow): number | null {
-  const trafficGb = row.trafficLimitBytes / 1024 ** 3
+  const trafficGb = row.trafficLimitBytes / row.trafficBase ** 3
   return trafficGb > 0 ? row.monthlyCostCNY / trafficGb : null
 }
 
@@ -177,6 +178,7 @@ function buildRow(node: NodeData): SnapshotRow {
     memoryTotalBytes: node.mem_total || 0,
     diskUsedBytes: node.disk || 0,
     diskTotalBytes: node.disk_total || 0,
+    trafficBase: node.traffic_base,
     trafficUsedBytes: getTrafficUsed(node),
     trafficLimitBytes: node.traffic_limit || 0,
     trafficUsedPercent: getTrafficUsedPercentage(node),
@@ -224,8 +226,8 @@ const csvColumns: CsvColumn[] = [
   { label: '硬盘使用', value: row => formatBytes(row.diskUsedBytes) },
   { label: '硬盘总量', value: row => formatBytes(row.diskTotalBytes) },
   { label: '硬盘使用率', value: row => formatPercent(getPercent(row.diskUsedBytes, row.diskTotalBytes)) },
-  { label: '流量使用', value: row => formatBytes(row.trafficUsedBytes) },
-  { label: '流量限额', value: row => formatLimit(row.trafficLimitBytes) },
+  { label: '流量使用', value: row => formatBytes(row.trafficUsedBytes, row.trafficBase) },
+  { label: '流量限额', value: row => formatLimit(row.trafficLimitBytes, row.trafficBase) },
   { label: '流量使用率', value: row => row.trafficLimitBytes > 0 ? formatPercent(row.trafficUsedPercent) : '无限制' },
   { label: '实时上行', value: row => formatSpeed(row.netOutBytesPerSecond) },
   { label: '实时下行', value: row => formatSpeed(row.netInBytesPerSecond) },
@@ -296,8 +298,8 @@ function buildJsonNode(row: SnapshotRow) {
         usage: formatPercent(getPercent(row.diskUsedBytes, row.diskTotalBytes)),
       },
       traffic: {
-        used: formatBytes(row.trafficUsedBytes),
-        limit: formatLimit(row.trafficLimitBytes),
+        used: formatBytes(row.trafficUsedBytes, row.trafficBase),
+        limit: formatLimit(row.trafficLimitBytes, row.trafficBase),
         usage: row.trafficLimitBytes > 0 ? formatPercent(row.trafficUsedPercent) : '无限制',
       },
       network: {

@@ -87,8 +87,8 @@ function getMetricSwitchStyle(index: number): Record<string, string> {
   }
 }
 
-function formatBytesText(bytes: number): string {
-  const formatted = formatBytesSplit(bytes, appStore.byteDecimals)
+function formatQuotaBytes(bytes: number): string {
+  const formatted = formatBytesSplit(bytes, appStore.byteDecimals, trafficQuota.value.base)
   return `${formatted.value} ${formatted.unit}`
 }
 
@@ -252,12 +252,14 @@ const totalSpeed = computed(() => onlineStats.value.totalSpeed)
 const totalTraffic = computed(() => {
   const up = summaryNodes.value.reduce((sum, node) => sum + (node.net_total_up || 0), 0)
   const down = summaryNodes.value.reduce((sum, node) => sum + (node.net_total_down || 0), 0)
-  return { up, down }
+  // 混合进制时先累加字节，统一按 1024 展示。
+  const base: 1000 | 1024 = summaryNodes.value.every(node => node.traffic_base === 1000) ? 1000 : 1024
+  return { up, down, base }
 })
 
-const formattedTrafficUp = computed(() => formatBytesSplit(totalTraffic.value.up, appStore.byteDecimals))
-const formattedTrafficDown = computed(() => formatBytesSplit(totalTraffic.value.down, appStore.byteDecimals))
-const totalTrafficTooltip = computed(() => formatBytesSplit(totalTraffic.value.up + totalTraffic.value.down, appStore.byteDecimals))
+const formattedTrafficUp = computed(() => formatBytesSplit(totalTraffic.value.up, appStore.byteDecimals, totalTraffic.value.base))
+const formattedTrafficDown = computed(() => formatBytesSplit(totalTraffic.value.down, appStore.byteDecimals, totalTraffic.value.base))
+const totalTrafficTooltip = computed(() => formatBytesSplit(totalTraffic.value.up + totalTraffic.value.down, appStore.byteDecimals, totalTraffic.value.base))
 
 const formattedSpeedUp = computed(() => formatBytesPerSecondSplit(totalSpeed.value.up, appStore.byteDecimals))
 const formattedSpeedDown = computed(() => formatBytesPerSecondSplit(totalSpeed.value.down, appStore.byteDecimals))
@@ -314,15 +316,18 @@ const totalCpuCores = computed(() => summaryNodes.value.reduce((sum, node) => su
 const trafficQuota = computed(() => {
   let used = 0
   let limit = 0
+  let base: 1000 | 1024 = 1000
 
   for (const node of summaryNodes.value) {
     if ((node.traffic_limit || 0) <= 0)
       continue
+    if (node.traffic_base !== 1000)
+      base = 1024
     used += getTrafficUsed(node)
     limit += node.traffic_limit || 0
   }
 
-  return { used, limit }
+  return { used, limit, base }
 })
 const trafficQuotaPercentage = computed(() => {
   if (trafficQuota.value.limit <= 0)
@@ -517,7 +522,7 @@ function getCardDefinition(key: GeneralCardKey): GeneralMetricCard {
         value: trafficQuota.value.limit > 0 ? formatDecimal(trafficQuotaPercentage.value) : '-',
         unit: trafficQuota.value.limit > 0 ? '%' : undefined,
         tooltip: trafficQuota.value.limit > 0
-          ? `${formatBytesText(trafficQuota.value.used)} / ${formatBytesText(trafficQuota.value.limit)}`
+          ? `${formatQuotaBytes(trafficQuota.value.used)} / ${formatQuotaBytes(trafficQuota.value.limit)}`
           : '无限流量',
       }
     case 'trafficPeak':

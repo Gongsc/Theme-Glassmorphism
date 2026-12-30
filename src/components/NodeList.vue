@@ -179,7 +179,7 @@ const nodeRowsContainerBind = computed(() => {
   }
 })
 
-const formatBytes = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals)
+const formatBytes = (bytes: number, base?: 1000 | 1024) => formatBytesWithConfig(bytes, appStore.byteDecimals, base)
 const formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)
 const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'hour')
 
@@ -519,7 +519,7 @@ function buildNodeMetadataItems(node: NodeData): NodeMetadataItem[] {
                 <div
                   v-else-if="col.key === 'traffic'"
                   class="group min-w-0"
-                  :title="`↑ ${formatBytes(node.net_total_up ?? 0)}\n↓ ${formatBytes(node.net_total_down ?? 0)}`"
+                  :title="`↑ ${formatBytes(node.net_total_up ?? 0, node.traffic_base)}\n↓ ${formatBytes(node.net_total_down ?? 0, node.traffic_base)}`"
                 >
                   <div class="space-y-1 w-full">
                     <div class="text-[11px] font-medium text-foreground/75 truncate">
@@ -527,14 +527,14 @@ function buildNodeMetadataItems(node: NodeData): NodeMetadataItem[] {
                         {{ getTrafficUsedPercentage(node).toFixed(1) }}%
                       </span>
                       <span class="hidden group-hover:inline">
-                        {{ formatBytes(getTrafficUsed(node)) }} /
-                        <template v-if="hasTrafficLimit(node)">{{ formatBytes(node.traffic_limit) }}</template>
+                        {{ formatBytes(getTrafficUsed(node), node.traffic_base) }} /
+                        <template v-if="hasTrafficLimit(node)">{{ formatBytes(node.traffic_limit, node.traffic_base) }}</template>
                         <template v-else>∞</template>
                       </span>
                     </div>
                     <TrafficProgress
                       :upload="node.traffic_up ?? 0" :download="node.traffic_down ?? 0" :used="node.traffic_used"
-                      :traffic-limit="node.traffic_limit" :traffic-limit-type="(node.traffic_limit_type || 'sum')"
+                      :traffic-base="node.traffic_base" :traffic-limit="node.traffic_limit" :traffic-limit-type="(node.traffic_limit_type || 'sum')"
                       height="4px"
                     />
                   </div>

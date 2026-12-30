@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { formatBytes, formatBytesSplit, formatBytesWithConfig } from '../utils/helper.ts'
 import { mapNode } from './mapping.ts'
 import { probeOrder } from './transport.ts'
 import type { Node } from './types.ts'
@@ -12,6 +13,20 @@ const node = {
 } as Node
 const {client,status} = mapNode(node)
 assert.equal(client.uuid,'7'); assert.equal(client.billing_cycle,365)
+// Hub 1.6.0 起按商家进制显示流量，旧版或异常字段回退到 1024。
+assert.equal(client.traffic_base, 1024)
+assert.equal(mapNode({ ...node, traffic_base: 1024 }).client.traffic_base, 1024)
+assert.equal(mapNode({ ...node, traffic_base: 0 }).client.traffic_base, 1024)
+const decimal = mapNode({ ...node, traffic_base: 1000, traffic_limit: 1e12, month_used: 5e11 })
+assert.equal(decimal.client.traffic_base, 1000)
+assert.equal(decimal.client.traffic_limit, 1e12)
+assert.equal(decimal.status.traffic_used, 5e11)
+assert.equal(formatBytesWithConfig(1e12, undefined, decimal.client.traffic_base), '1.00 TB')
+assert.equal(formatBytesWithConfig(5e11, { GB: 2 }, 1000), '500.00 GB')
+assert.equal(formatBytesWithConfig(1e12, undefined, client.traffic_base), '931.3 GB')
+assert.equal(formatBytesWithConfig(1024 ** 3), '1.0 GB')
+assert.equal(formatBytes(1e9, 1, 1000), '1.0 GB')
+assert.deepEqual(formatBytesSplit(1e9, { GB: -1, TB: 3 }, 1000), { value: '0.001', unit: 'TB' })
 // 流量重置日用于卡片上的「x 天后重置」提示；旧 Hub 没有该字段时按未设置处理
 assert.equal(client.traffic_reset_day,0)
 assert.equal(mapNode({...node,traffic_reset_day:15}).client.traffic_reset_day,15)

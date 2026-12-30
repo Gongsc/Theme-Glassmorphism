@@ -74,6 +74,7 @@ const nodeCardPanelClass = computed(() => appStore.nodeCardSize === 'large' ? 'h
 const nodeCardPingPanelClass = computed(() => isMiniNodeCard.value ? 'gap-1 p-1' : 'gap-1.5 p-2')
 
 const formatBytes = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals)
+const formatTraffic = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals, props.node.traffic_base)
 const formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)
 const offlineTime = computed(() => formatDateTime(props.node.time))
 
@@ -352,9 +353,9 @@ function hasRegion(region: string | null | undefined): boolean {
             </div>
             <ProgressThin :percentage="trafficUsedPercentage" :status="trafficStatus" :height="4" />
             <div class="text-[11px] truncate" :class="trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'">
-              {{ formatBytes(trafficUsed) }}
+              {{ formatTraffic(trafficUsed) }}
               <template v-if="hasTrafficLimit(props.node)">
-                / {{ formatBytes(props.node.traffic_limit) }}
+                / {{ formatTraffic(props.node.traffic_limit) }}
               </template>
               <template v-else>
                 / ∞
@@ -422,9 +423,9 @@ function hasRegion(region: string | null | undefined): boolean {
             </div>
             <ProgressThin :percentage="trafficUsedPercentage" :status="trafficStatus" :height="4" />
             <div class="text-[11px] truncate" :class="trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'">
-              {{ formatBytes(trafficUsed) }}
+              {{ formatTraffic(trafficUsed) }}
               <template v-if="hasTrafficLimit(props.node)">
-                / {{ formatBytes(props.node.traffic_limit) }}
+                / {{ formatTraffic(props.node.traffic_limit) }}
               </template>
               <template v-else>
                 / ∞
@@ -451,11 +452,11 @@ function hasRegion(region: string | null | undefined): boolean {
           <div class="flex flex-col gap-0.5 rounded-lg bg-slate-500/5 min-w-0 overflow-hidden" :class="nodeCardMetricBoxClass">
             <div class="text-[11px] text-muted-foreground flex items-center gap-1">
               <Icon icon="tabler:upload" width="11" height="11" />
-              <span class="truncate min-w-0 overflow-hidden">{{ formatBytes(props.node.net_total_up ?? 0) }}</span>
+              <span class="truncate min-w-0 overflow-hidden">{{ formatTraffic(props.node.net_total_up ?? 0) }}</span>
             </div>
             <div class="text-[11px] text-muted-foreground flex items-center gap-1">
               <Icon icon="tabler:download" width="11" height="11" />
-              <span class="truncate min-w-0 overflow-hidden">{{ formatBytes(props.node.net_total_down ?? 0) }}</span>
+              <span class="truncate min-w-0 overflow-hidden">{{ formatTraffic(props.node.net_total_down ?? 0) }}</span>
             </div>
           </div>
 

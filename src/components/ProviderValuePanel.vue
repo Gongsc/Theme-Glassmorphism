@@ -90,8 +90,8 @@ function formatCost(value: number | null): string {
   return formatMoneyCNY(value)
 }
 
-function formatBytes(bytes: number): string {
-  return formatBytesWithConfig(bytes, appStore.byteDecimals)
+function formatBytes(bytes: number, base?: 1000 | 1024): string {
+  return formatBytesWithConfig(bytes, appStore.byteDecimals, base)
 }
 
 function formatRankValue(row: NodeValueRow, key: SortKey): string {
@@ -125,7 +125,7 @@ const nodeRows = computed<NodeValueRow[]>(() => props.nodes
     const memoryBytes = Math.max(0, node.mem_total || 0)
     const trafficBytes = getTrafficComparableBytes(node)
     const memoryGb = memoryBytes / 1024 ** 3
-    const trafficGb = trafficBytes / 1024 ** 3
+    const trafficGb = trafficBytes / node.traffic_base ** 3
 
     return {
       key: node.uuid,
@@ -317,7 +317,7 @@ function sortMark(key: SortKey): string {
             </td>
             <td class="px-2 py-3 text-xs text-muted-foreground">
               <div>{{ row.cpuCores }} {{ row.cpuCoreLabel }} · {{ formatBytes(row.memoryBytes) }} 内存</div>
-              <div>流量配额 {{ row.trafficBytes > 0 ? formatBytes(row.trafficBytes) : '未统计' }}</div>
+              <div>流量配额 {{ row.trafficBytes > 0 ? formatBytes(row.trafficBytes, row.node.traffic_base) : '未统计' }}</div>
             </td>
           </tr>
         </tbody>

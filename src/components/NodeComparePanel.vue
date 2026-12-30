@@ -45,8 +45,8 @@ const comparisonGridStyle = computed(() => ({
   gridTemplateColumns: `7.5rem repeat(${Math.max(1, selectedNodes.value.length)}, minmax(11rem, 1fr))`,
 }))
 
-function formatBytes(bytes: number): string {
-  return formatBytesWithConfig(bytes, appStore.byteDecimals)
+function formatBytes(bytes: number, base?: 1000 | 1024): string {
+  return formatBytesWithConfig(bytes, appStore.byteDecimals, base)
 }
 
 function formatSpeed(bytes: number): string {
@@ -67,11 +67,11 @@ const compareMetrics = computed<CompareMetric[]>(() => {
     { key: 'memory', label: '内存', value: node => `${formatBytes(node.ram || 0)} / ${formatBytes(node.mem_total || 0)}`, percentage: getMemoryPercentage },
     { key: 'disk', label: '磁盘', value: node => `${formatBytes(node.disk || 0)} / ${formatBytes(node.disk_total || 0)}`, percentage: getDiskPercentage },
     { key: 'network', label: '实时网络', value: node => `↑ ${formatSpeed(node.net_out || 0)}  ↓ ${formatSpeed(node.net_in || 0)}` },
-    { key: 'traffic', label: '累计流量', value: node => `${formatBytes(node.net_total_up || 0)} ↑ / ${formatBytes(node.net_total_down || 0)} ↓` },
+    { key: 'traffic', label: '累计流量', value: node => `${formatBytes(node.net_total_up || 0, node.traffic_base)} ↑ / ${formatBytes(node.net_total_down || 0, node.traffic_base)} ↓` },
     {
       key: 'trafficQuota',
       label: '流量配额',
-      value: node => hasTrafficLimit(node) ? `${formatBytes(getTrafficUsed(node))} / ${formatBytes(node.traffic_limit)}` : '无限',
+      value: node => hasTrafficLimit(node) ? `${formatBytes(getTrafficUsed(node), node.traffic_base)} / ${formatBytes(node.traffic_limit, node.traffic_base)}` : '无限',
       percentage: node => hasTrafficLimit(node) ? getTrafficUsedPercentage(node) : null,
     },
     { key: 'uptime', label: '运行时间', value: node => formatUptimeWithFormat(node.uptime || 0, 'day') },

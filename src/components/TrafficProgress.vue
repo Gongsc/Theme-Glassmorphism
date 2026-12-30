@@ -5,6 +5,7 @@ import { formatBytes } from '@/utils/helper'
 export interface TrafficProgressProps {
   upload: number
   download: number
+  trafficBase?: 1000 | 1024
   trafficLimit: number
   trafficLimitType: 'up' | 'down' | 'max' | 'sum'
   /** Hub 算好的本周期用量；提供时优先于按上下行计算 */
@@ -86,7 +87,7 @@ const progressHeight = computed(() => {
     <div v-if="showIndicator && showProgress" class="traffic-progress__indicator">
       <span>{{ totalPercentage.toFixed(1) }}%</span>
       <span class="traffic-progress__indicator-detail">
-        {{ formatBytes(usedTraffic) }} / {{ formatBytes(trafficLimit) }}
+        {{ formatBytes(usedTraffic, 1, trafficBase) }} / {{ formatBytes(trafficLimit, 1, trafficBase) }}
       </span>
     </div>
   </div>
