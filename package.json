@@ -7,7 +7,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0",
+    "node": "^22.22.2 || >=24.15.0",
     "bun": ">=1.2.0"
   },
   "scripts": {
@@ -37,7 +37,7 @@
     "vue-sonner": "^2.0.9"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^7.4.3",
+    "@antfu/eslint-config": "^7.7.3",
     "@iconify/json": "^2.2.442",
     "@playwright/test": "^1.62.0",
     "@tailwindcss/vite": "^4.1.16",
@@ -45,11 +45,11 @@
     "@types/node": "^24.10.13",
     "@types/three": "^0.184.1",
     "@vitejs/plugin-vue": "^6.0.4",
-    "@vue/eslint-config-typescript": "^14.6.0",
+    "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/tsconfig": "^0.8.1",
-    "eslint": "^9.39.2",
-    "eslint-plugin-format": "^1.4.0",
-    "eslint-plugin-vue": "~10.8.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-format": "^2.0.1",
+    "eslint-plugin-vue": "~10.14.0",
     "jiti": "^2.6.1",
     "npm-run-all2": "^8.0.4",
     "tailwindcss": "^4.1.16",
@@ -60,6 +60,11 @@
     "vite-plugin-vue-devtools": "^8.0.6",
     "vue-tsc": "^3.2.4",
     "oxlint": "^1.79.0"
+  },
+  "overrides": {
+    "oxfmt": {
+      "tinypool": "2.1.2"
+    }
   },
   "version": "1.5.2"
 }
