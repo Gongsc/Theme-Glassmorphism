@@ -560,6 +560,7 @@ const selectedTasks = computed(() => {
 function toggleTask(taskId: number) {
   taskSelectionTouched.value = true
   if (selectedTaskIds.value.includes(taskId)) {
+    setTaskHighlight(taskId, 'downplay')
     selectedTaskIds.value = selectedTaskIds.value.filter(id => id !== taskId)
   }
   else {
@@ -609,6 +610,29 @@ const baseTooltipConfig = computed(() => ({
   },
 }))
 
+const pingChart = shallowRef<InstanceType<typeof VChart>>()
+
+const hoveredLineTaskId = ref<number | null>(null)
+
+function onLineHover({ seriesType, seriesIndex }: { seriesType?: string, seriesIndex?: number }) {
+  if (seriesType === 'line' && seriesIndex !== undefined)
+    hoveredLineTaskId.value = selectedTasks.value[seriesIndex]?.id ?? null
+}
+
+let legendSelection: Record<string, boolean> = {}
+
+// 图例可以独立隐藏曲线，避免高亮隐藏项时所有可见曲线都变淡。
+function onChartHighlight({ seriesName, seriesId }: { type: string, seriesName?: string, seriesId?: string }) {
+  const name = seriesName ?? selectedTasks.value.find(task => String(task.id) === seriesId)?.name
+  if (name && legendSelection[name] === false)
+    pingChart.value?.dispatchAction({ type: 'downplay', seriesName: name })
+}
+
+function setTaskHighlight(taskId: number, type: 'highlight' | 'downplay') {
+  if (selectedTaskIds.value.includes(taskId))
+    pingChart.value?.dispatchAction({ type, seriesId: String(taskId) })
+}
+
 const pingChartOption = computed(() => {
   const taskList = selectedTasks.value
   const data = chartData.value
@@ -621,11 +645,15 @@ const pingChartOption = computed(() => {
       ? (ACCESSIBLE_LINE_TYPES[index % ACCESSIBLE_LINE_TYPES.length] ?? 'solid')
       : 'solid'
     return {
+      id: String(task.id),
       name: task.name,
       type: 'line' as const,
       data: data.filter(d => Object.hasOwn(d, task.id)).map(d => [Date.parse(d.time as string), d[task.id] as number | null ?? null]),
       smooth: isLossChart.value ? false : cutPeak.value ? 0.6 : 0.1,
       showSymbol: false,
+      triggerEvent: 'line' as const,
+      emphasis: { focus: 'series' as const, lineStyle: { width: 3 } },
+      blur: { lineStyle: { opacity: 0.15 } },
       connectNulls: false,
       lineStyle: { width: 1.5, color, cap: 'round' as const, type: lineType },
       itemStyle: { color }, // 确保 symbol 颜色一致
@@ -726,6 +754,10 @@ const pingChartOption = computed(() => {
   }
 })
 
+watch(pingChartOption, () => {
+  hoveredLineTaskId.value = null
+})
+
 // ==================== 生命周期 ====================
 
 watch(selectedView, () => {
@@ -735,6 +767,7 @@ watch(selectedView, () => {
 })
 
 watch(() => props.uuid, () => {
+  legendSelection = {}
   remoteData.value = []
   tasks.value = []
   selectedTaskIds.value = []
@@ -854,9 +887,12 @@ onBeforeUnmount(() => {
             v-for="task in latestValues" :key="task.id"
             :data-ping-task-id="task.id"
             class="p-2 rounded-md bg-background/50 hover:bg-background hover:shadow-[0_0_0_2px] hover:shadow-primary/10 flex gap-3 cursor-pointer select-none transition-all items-center"
-            :class="[!selectedTaskIds.includes(task.id) && 'opacity-30']"
-            :onmouseover="(e: MouseEvent) => ((e.currentTarget as HTMLElement).style.borderColor = task.color)"
-            :onmouseout="(e: MouseEvent) => ((e.currentTarget as HTMLElement).style.borderColor = '')"
+            :class="{
+              'opacity-30': !selectedTaskIds.includes(task.id) || (hoveredLineTaskId !== null && hoveredLineTaskId !== task.id),
+            }"
+            :style="hoveredLineTaskId === task.id ? { outline: `2px solid ${task.color}` } : undefined"
+            @mouseenter="setTaskHighlight(task.id, 'highlight')"
+            @mouseleave="setTaskHighlight(task.id, 'downplay')"
             @click="toggleTask(task.id)"
           >
             <div class="flex-1 min-w-0">
@@ -973,7 +1009,14 @@ onBeforeUnmount(() => {
 
         <!-- 图表 -->
         <div class="h-80 bg-background/50 p-4 rounded-md">
-          <VChart :option="pingChartOption" autoresize />
+          <VChart
+            ref="pingChart" :option="pingChartOption" autoresize
+            @legendselectchanged="legendSelection = $event.selected"
+            @highlight="onChartHighlight"
+            @mouseover="onLineHover"
+            @mouseout="hoveredLineTaskId = null"
+            @globalout="hoveredLineTaskId = null"
+          />
         </div>
       </template>
     </Spinner>
